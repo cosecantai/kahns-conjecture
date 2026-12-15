@@ -1,0 +1,655 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{conjecture}{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\cle}{\preccurlyeq}
+\newcommand{\cge}{\succcurlyeq}
+\newcommand{\Q}{\mathbb{Q}}
+
+\title[Independent sets of a fixed size in regular graphs]{Kahn's conjecture on independent sets of a fixed size in regular graphs}
+
+\author{Sidhartha Mani}
+\author{Pranjal Mittal}
+\address{Coresource AI, Inc., San Francisco, CA, USA}
+\email[S. Mani]{sid@coresource.ai}
+\email[P. Mittal]{pranjal@coresource.ai}
+
+\subjclass[2020]{05C69, 05C35, 05C31, 05A20}
+\keywords{independent set, regular graph, independence polynomial, hard-core model, Kahn's conjecture}
+
+\begin{document}
+
+\begin{abstract}
+We prove that for all integers $d\ge1$ and $r\ge0$, every $d$-regular graph on $2dr$ vertices
+has at most as many independent sets of each size $k$ as the disjoint union of $r$ copies of
+the complete bipartite graph $K_{d,d}$. This was conjectured by Kahn in 2001, and was known
+for each $d$ when $r$ is sufficiently large, by a theorem of Davies, Jenssen and Perkins. The
+graph is not assumed to be bipartite. The proof is elementary and proceeds by induction on
+the number of vertices. Since the deletion of a vertex and its neighbours destroys regularity,
+we prove a more general statement: for a graph with $t+m$ vertices, all degrees at most $d$
+and at least $dm$ edges, the independence polynomial is bounded coefficientwise by an explicit
+polynomial $P(t,m)$. When $d$ divides $m$ this polynomial is the independence polynomial of
+$m/d$ copies of $K_{d,d}$ together with $t-m$ isolated vertices, and in between it
+interpolates these values. The induction step is an inequality between the derivative of
+$P(t,m)$ and a sum of the polynomials $P(t-1,m-u)$ over the degrees $u$ of the graph; it uses
+only the convexity of $P$ in $m$ and the number of edges. The theorem has been formally
+verified in the Lean 4 proof assistant.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+All graphs in this paper are finite, simple and undirected. An \emph{independent set} of a
+graph $G$ is a set of vertices no two of which are adjacent. We write $i_k(G)$ for the number
+of independent sets with exactly $k$ vertices, and
+\[
+I_G(x)=\sum_{k\ge0}i_k(G)\,x^k
+\]
+for the independence polynomial of $G$. Thus $i_0(G)=1$, and $i_1(G)$ is the number of
+vertices. The total number of independent sets is $i(G)=I_G(1)$, and for $\lambda>0$ the value
+$I_G(\lambda)$ is the partition function of the hard-core model on $G$ at fugacity $\lambda$.
+
+For integers $d\ge1$ and $r\ge0$ let $rK_{d,d}$ denote the disjoint union of $r$ copies of
+the complete bipartite graph $K_{d,d}$. It is $d$-regular and has $2dr$ vertices. An
+independent set of $K_{d,d}$ lies in one of the two sides, so
+\[
+I_{K_{d,d}}(x)=2(1+x)^d-1,\qquad I_{rK_{d,d}}(x)=\bigl(2(1+x)^d-1\bigr)^r .
+\]
+
+\subsection*{Background}
+Motivated by a question of Granville, Alon \cite{Alo91} conjectured that among the $d$-regular
+graphs on $n$ vertices, where $2d$ divides $n$, the graph $\frac{n}{2d}K_{d,d}$ has the largest
+number of independent sets; that is, $i(G)\le(2^{d+1}-1)^{n/2d}$. Kahn \cite{Kah01} proved
+this for bipartite graphs by an entropy argument. Galvin and Tetali \cite{GT04} extended
+Kahn's argument to the weighted count, and obtained $I_G(\lambda)\le
+I_{K_{d,d}}(\lambda)^{n/2d}$ for all $\lambda\ge0$ and all $d$-regular bipartite graphs $G$ on
+$n$ vertices. Zhao \cite{Zha10} removed the assumption that $G$ is bipartite. Davies, Jenssen,
+Perkins and Roberts \cite{DJPR17} strengthened these results to an inequality for the
+logarithmic derivative of $I_G$, and Sah, Sawhney, Stoner and Zhao \cite{SSSZ19} proved a
+bound for graphs that are not regular. We refer to the survey \cite{Zha17} for an account of
+this area.
+
+All these results concern the polynomial $I_G$ at a positive real argument. In \cite{Kah01}
+Kahn proposed the stronger statement for each coefficient.
+
+\begin{conjecture}[Kahn \cite{Kah01}]
+Let $d\ge1$, let $n$ be divisible by $2d$, and let $G$ be a $d$-regular graph on $n$ vertices.
+Then for every $k$,
+\[
+i_k(G)\ \le\ i_k\bigl(\tfrac{n}{2d}K_{d,d}\bigr).
+\]
+\end{conjecture}
+
+\subsection*{What was known}
+For $k\le3$ the conjecture is elementary: $i_0$, $i_1$ and $i_2$ are the same for all
+$d$-regular graphs on $n$ vertices, and $i_3$ is a constant minus the number of triangles.
+Carroll, Galvin and Tetali \cite{CGT09} gave upper bounds for $i_k(G)$ by the entropy method,
+which provide asymptotic evidence for the conjecture. Davies, Jenssen,
+Perkins and Roberts \cite{DJPR18} obtained the inequality for large graphs and almost all
+sizes $k$. Davies, Jenssen and Perkins \cite{DJP21} then proved the conjecture for large
+graphs: for every $d$ there is a number $N(d)$ such that the inequality holds for all $k$ and
+all $d$-regular graphs on $n\ge N(d)$ vertices, $2d\mid n$. Their proof uses the cluster
+expansion at a fixed number of particles, and it gives no explicit value of $N(d)$. This left
+the orders $n<N(d)$ open.
+
+The same papers treat matchings in parallel. The corresponding statement for the number of
+matchings with $k$ edges is the upper matching conjecture of Friedland, Krop and Markstr\"om
+\cite{FKM08}, which is also proved for large $n$ in \cite{DJP21}. We do not treat matchings
+here; see Section~\ref{sec:remarks}.
+
+\subsection*{The result}
+We prove Kahn's conjecture for all $d$ and all $n$.
+
+\begin{theorem}\label{thm:main}
+Let $d\ge1$ and $r\ge0$ be integers, and let $G$ be a $d$-regular graph on $2dr$ vertices.
+Then for every integer $k\ge0$,
+\[
+i_k(G)\ \le\ i_k(rK_{d,d})=[x^k]\,\bigl(2(1+x)^d-1\bigr)^r .
+\]
+\end{theorem}
+
+The graph $G$ is not assumed to be bipartite, and there is no condition on the size of $r$.
+Evaluating the two polynomials at $\lambda\ge0$ we recover, for $n$ divisible by $2d$, the
+inequality $I_G(\lambda)\le I_{K_{d,d}}(\lambda)^{n/2d}$ of \cite{Kah01,GT04,Zha10}.
+
+Theorem~\ref{thm:main} is the case $t=m=dr$ of a statement about graphs that need not be
+regular. For polynomials $p,q$ with rational coefficients we write $p\cle q$ if every
+coefficient of $p$ is at most the corresponding coefficient of $q$. The polynomials $P(t,m)$
+in the next theorem depend on $d$ and are defined in Section~\ref{sec:residual}.
+
+\begin{theorem}\label{thm:budget}
+Let $d\ge1$, $t\ge0$ and $m$ be integers with $-t\le m\le t$. Let $F$ be a graph with $t+m$
+vertices, with all degrees at most $d$, and with at least $dm$ edges. Then
+\[
+I_F\ \cle\ P(t,m).
+\]
+If $m=dh$ with $h\ge0$, then $P(t,m)=(1+x)^{t-m}\bigl(2(1+x)^d-1\bigr)^h$ is the independence
+polynomial of the disjoint union of $hK_{d,d}$ and $t-m$ isolated vertices, which is a graph
+of this kind; in this case the bound is attained in every coefficient.
+\end{theorem}
+
+A $d$-regular graph on $n$ vertices has $dn/2\ge d\lfloor n/2\rfloor$ edges. So
+Theorem~\ref{thm:budget} also gives a bound when $2d$ does not divide $n$.
+
+\begin{corollary}\label{cor:alln}
+Let $d\ge1$ and let $G$ be a $d$-regular graph on $n$ vertices. Then
+\[
+I_G\ \cle\ P\bigl(\lceil n/2\rceil,\lfloor n/2\rfloor\bigr).
+\]
+\end{corollary}
+
+\subsection*{Method}
+The starting point is the identity
+\begin{equation}\label{eq:markintro}
+I_F'(x)=\sum_{v\in V(F)}I_{F-N[v]}(x),
+\end{equation}
+where $N[v]$ consists of $v$ and its neighbours. It suggests an induction on the number of
+vertices, in which one bounds each $I_{F-N[v]}$ and integrates. The graphs $F-N[v]$ are not
+regular, so the induction needs a class of graphs that is closed under the deletion of closed
+neighbourhoods, and a bound that depends only on a few parameters of the graph.
+
+We use two parameters. A graph is of type $(t,m)$ if it has $t+m$ vertices, all degrees at
+most $d$, and at least $dm$ edges. If $v$ has degree $u$, the deletion of $N[v]$ removes $1+u$
+vertices and at most $du$ edges, since every removed edge has an end among the $u$ neighbours
+of $v$. So $F-N[v]$ is of type $(t-1,m-u)$. For the union of $h$ copies of $K_{d,d}$ and some
+isolated vertices we may take $m=dh$, and then every vertex has degree $0$ or $d$, so that
+the deletion leads to a graph of the same form. This determines the bound $P(t,m)$ when $d$
+divides $m$. For other $m$ we interpolate linearly between the two neighbouring multiples
+of $d$.
+
+By \eqref{eq:markintro}, the induction step requires
+\[
+\sum_{i}P(t-1,m-u_i)\ \cle\ P(t,m)'
+\]
+for the degrees $u_1,\dots,u_{t+m}$ of $F$. We do not compare the terms one by one. Since
+$P(t-1,\cdot)$ is convex, each term is at most a combination of the values at $m$ and at
+$m-d$, and the sum of the degrees, which is twice the number of edges, fixes the weights. When
+$d$ divides $m$ the resulting inequality is an identity. The only choice in the proof occurs
+at the upper end of the range of $m$: if $t-dh<d$, the next multiple of $d$ after $dh$ exceeds
+$t$, and there is no value to interpolate to. On this last interval we still take $P(t,m)$
+affine in $m$, with a slope that is defined by a differential equation
+(Definition~\ref{def:slopes}) chosen so that the induction step closes.
+
+The proof uses no entropy, no optimization over local distributions, and no asymptotic
+estimate. Theorem~\ref{thm:main}, the inequality of Theorem~\ref{thm:budget} and
+Corollary~\ref{cor:alln} have been formally verified in Lean 4 with Mathlib; see
+Section~\ref{sec:remarks}.
+
+\subsection*{Outline}
+Section~\ref{sec:residual} contains the conventions, the identity \eqref{eq:markintro} and
+the definition of $P(t,m)$. Section~\ref{sec:slopes} collects the properties of the slopes.
+Section~\ref{sec:step} proves the inequality for the induction step, and
+Section~\ref{sec:graphs} proves the theorems. Section~\ref{sec:remarks} contains remarks and
+open problems.
+
+\section{Conventions and the residual polynomial}\label{sec:residual}
+
+Polynomials are in one variable $x$ and have rational coefficients. We write $[x^k]\,p$ for
+the coefficient of $x^k$ in $p$, and $p\cle q$ (equivalently $q\cge p$) if $[x^k]\,p\le[x^k]\,q$
+for all $k$. This order is preserved by addition, by multiplication with a polynomial
+$\cge0$, and by multiplication with a nonnegative rational number. A prime denotes the
+derivative with respect to $x$. Since $[x^k]\,p'=(k+1)\,[x^{k+1}]\,p$, we have the following
+rule of integration:
+\begin{equation}\label{eq:integrate}
+\text{if } p'\cle q' \text{ and } p(0)\le q(0),\ \text{then } p\cle q .
+\end{equation}
+
+For a vertex $v$ of a graph $F$ let $N[v]$ be the set consisting of $v$ and its neighbours, and
+let $F-N[v]$ be the graph obtained from $F$ by deleting these vertices.
+
+\begin{lemma}\label{lem:mark}
+For every graph $F$,
+\[
+I_F'=\sum_{v\in V(F)}I_{F-N[v]} .
+\]
+\end{lemma}
+
+\begin{proof}
+The coefficient of $x^{k}$ on the left is $(k+1)\,i_{k+1}(F)$, the number of pairs $(S,v)$ in
+which $S$ is an independent set with $k+1$ vertices and $v\in S$. For a fixed vertex $v$, the
+map $S\mapsto S\setminus\{v\}$ is a bijection from the independent sets of $F$ with $k+1$
+vertices that contain $v$ to the independent sets of $F-N[v]$ with $k$ vertices.
+\end{proof}
+
+\subsection*{The polynomials \texorpdfstring{$A$, $B$, $J$}{A, B, J}}
+Throughout the paper $d\ge1$ is a fixed integer. We put
+\[
+A=1+x,\qquad B=2A^d-1,\qquad J=\frac{A^d-1}{d} .
+\]
+Thus $B$ is the independence polynomial of $K_{d,d}$. All three polynomials are $\cge0$, and
+\begin{equation}\label{eq:relations}
+A^d=1+dJ,\qquad B=1+2dJ,\qquad J'=A^{d-1},\qquad B'=2dA^{d-1},\qquad J(0)=0 .
+\end{equation}
+
+\begin{definition}[Slopes]\label{def:slopes}
+For integers $h\ge0$ and $v\ge1$ the polynomial $W_{h,v}$ is defined as follows.
+\begin{itemize}
+\item[(i)] If $v\ge d$, then $W_{h,v}=A^{v-d}B^hJ$.
+\item[(ii)] If $v<d$ and $h=0$, then $W_{0,v}=(A^v-1)/v$.
+\item[(iii)] If $v<d$ and $h\ge1$, then $W_{h,v}$ is the polynomial with $W_{h,v}(0)=0$ and
+\[
+W_{h,v}'=A^{v-1}B^{h-1}\bigl(1+2(dh+v)J\bigr).
+\]
+\end{itemize}
+\end{definition}
+
+In all cases $W_{h,v}(0)=0$. We never use $W_{h,0}$: in every formula below in which it could
+appear, it is multiplied by zero, and such a term is to be read as $0$.
+
+\begin{definition}[Residual polynomial]\label{def:P}
+Let $t\ge0$ and $m$ be integers with $-t\le m\le t$. If $m<0$, then $P(t,m)=A^{t+m}$. If
+$m\ge0$, write
+\[
+m=dh+s,\qquad 0\le s<d,\qquad v=t-dh,
+\]
+so that $v\ge s$, and put
+\[
+P(t,m)=A^{v}B^{h}+s\,W_{h,v}.
+\]
+\end{definition}
+
+Every $P(t,m)$ has constant term $1$. For $m=dh$ we have
+\begin{equation}\label{eq:grid}
+P(t,dh)=A^{t-dh}B^{h},
+\end{equation}
+which is the independence polynomial of the disjoint union of $hK_{d,d}$ and $t-dh$ isolated
+vertices. This graph has $t+dh$ vertices and $d\cdot dh$ edges. In particular $P(t,0)=A^t$ and
+$P(dr,dr)=B^r$.
+
+For fixed $t$ and $h$ with $dh\le t$, and $v=t-dh$, the definition says that $P(t,m)$ is an
+affine function of $m$ on the integers of the interval $dh\le m\le\min(dh+d-1,t)$, with
+increment $W_{h,v}$. If $v\ge d$, the same holds up to $m=dh+d$, because by
+\eqref{eq:relations}
+\begin{equation}\label{eq:rightend}
+A^{v}B^{h}+d\,W_{h,v}=A^{v-d}B^{h}\,(A^d+dJ)=A^{v-d}B^{h+1}=P(t,dh+d).
+\end{equation}
+So $P(t,\cdot)$ interpolates linearly between consecutive multiples of $d$ as long as these do
+not exceed $t$. If $v<d$, the interval $dh\le m\le t$ is the last one and has length $v<d$.
+Its increment is given by (ii) or (iii) of Definition~\ref{def:slopes}.
+
+\begin{remark}
+For $d=1$ we have $B=1+2x$, $J=x$, $W_{h,v}=x(1+x)^{v-1}(1+2x)^h$ and
+$P(t,m)=(1+x)^{t-m}(1+2x)^m$ for $0\le m\le t$. A graph with $t+m$ vertices, all degrees at
+most $1$ and exactly $m$ edges consists of $m$ disjoint edges and $t-m$ isolated vertices, and
+for such a graph Theorem~\ref{thm:budget} holds with equality.
+\end{remark}
+
+\section{The slopes}\label{sec:slopes}
+
+\begin{lemma}[Derivatives]\label{lem:der}
+Let $v\ge1$ and $w=\min(d,v)$. Then
+\begin{align}
+W_{0,v}'&=A^{v-1}+(v-w)\,W_{0,v-1},\label{eq:der0}\\
+W_{h,v}'&=A^{v-1}B^{h-1}\bigl(1+2(dh+w)J\bigr)+(v-w)\,W_{h,v-1}\qquad(h\ge1).\label{eq:derh}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+If $v<d$, then $w=v$ and the formulas are the definitions (ii) and (iii). Let $v\ge d$, so
+$w=d$. By \eqref{eq:relations},
+\[
+(A^{v-d}B^{h}J)'=(v-d)A^{v-d-1}B^{h}J+2dh\,A^{v-1}B^{h-1}J+A^{v-1}B^{h}.
+\]
+If $v>d$, the first term is $(v-d)W_{h,v-1}$; if $v=d$, it vanishes. For $h=0$ the second
+term vanishes and the third is $A^{v-1}$. For $h\ge1$ the last two terms add up to
+$A^{v-1}B^{h-1}(2dhJ+B)=A^{v-1}B^{h-1}(1+2(dh+d)J)$.
+\end{proof}
+
+\begin{lemma}[Two-sided bounds]\label{lem:slopes}
+For $h\ge1$ and $v\ge1$ put $L_{h,v}=A^{v}B^{h-1}J$. Then
+\[
+L_{h,v}\ \cle\ W_{h,v}\ \cle\ 2L_{h,v}.
+\]
+In particular $W_{h,v}\cge0$ for all $h\ge0$ and $v\ge1$.
+\end{lemma}
+
+\begin{proof}
+Let $v\ge d$. By \eqref{eq:relations}, $B-A^d=dJ$ and $2A^d-B=1$, so
+\[
+W_{h,v}-L_{h,v}=A^{v-d}B^{h-1}J\,(B-A^d)=d\,A^{v-d}B^{h-1}J^2,\qquad
+2L_{h,v}-W_{h,v}=A^{v-d}B^{h-1}J .
+\]
+Both are $\cge0$.
+
+Let $v<d$ and put $E=A^{v-1}B^{h-1}$. Using $A^{v+d-1}=A^{v-1}(1+dJ)$ we find
+\[
+L_{h,v}'=E+(d+v)EJ+2d(h-1)A^{v+d-1}B^{h-2}J,
+\]
+where the last term is absent for $h=1$. With $W_{h,v}'=E+2(dh+v)EJ$ this gives
+\begin{align*}
+W_{h,v}'-L_{h,v}'&=(d+v)EJ+2d(h-1)A^{v-1}B^{h-2}J\,(B-A^d)\\
+&=(d+v)EJ+2d^2(h-1)A^{v-1}B^{h-2}J^2,\\
+2L_{h,v}'-W_{h,v}'&=E+2d(h-1)A^{v-1}B^{h-2}J\,(2A^d-B)\\
+&=E+2d(h-1)A^{v-1}B^{h-2}J .
+\end{align*}
+Both are $\cge0$, and $L_{h,v}$ and $W_{h,v}$ vanish at $0$. The bounds follow from
+\eqref{eq:integrate}.
+
+Finally, $W_{0,v}\cge0$ by (i) and (ii), and $W_{h,v}\cge L_{h,v}\cge0$ for $h\ge1$.
+\end{proof}
+
+\begin{lemma}[Monotonicity and convexity]\label{lem:convex}
+Let $t\ge1$ and put $\Delta_m=P(t,m)-P(t,m-1)$ for $1\le m\le t$. Then
+\[
+0\ \cle\ \Delta_1\ \cle\ \Delta_2\ \cle\ \dots\ \cle\ \Delta_t .
+\]
+Consequently, if $d\le m\le t$ and $0\le u\le d$, then
+\begin{equation}\label{eq:chord}
+d\,P(t,m-u)\ \cle\ (d-u)\,P(t,m)+u\,P(t,m-d).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Let $1\le m\le t$, and let $h$ be the integer with $dh<m\le dh+d$. Put $v=t-dh\ge1$. By
+Definition~\ref{def:P} and by \eqref{eq:rightend} we have $\Delta_m=W_{h,v}$. This is $\cge0$
+by Lemma~\ref{lem:slopes}. So $\Delta_m$ is constant on $dh<m\le\min(dh+d,t)$, and it remains
+to compare the increments on two consecutive intervals. For $h\ge1$ with $dh<t$, the
+increment below $dh$ is $W_{h-1,v+d}=A^{v}B^{h-1}J=L_{h,v}$ by (i), and the increment above
+$dh$ is $W_{h,v}$. Lemma~\ref{lem:slopes} gives $L_{h,v}\cle W_{h,v}$.
+
+For \eqref{eq:chord}, the values $P(t,m-d),\dots,P(t,m)$ form a convex sequence in each
+coefficient, and a convex sequence lies below its chord.
+\end{proof}
+
+\begin{lemma}[Tail]\label{lem:tail}
+Let $a\ge1$ and $1\le j\le\min(a,d)$. Then
+\[
+A^{a-j}\ \cle\ A^{a}-j\,W_{0,a}.
+\]
+\end{lemma}
+
+\begin{proof}
+Put $c=\min(a,d)$. By (i) and (ii), $c\,W_{0,a}=A^a-A^{a-c}$. Hence
+\[
+W_{0,a}=\frac1c\sum_{i=1}^{c}\bigl(A^{a-i+1}-A^{a-i}\bigr)=\frac1c\sum_{i=1}^{c}x\,A^{a-i}.
+\]
+The polynomials $xA^{a-i}$ decrease coefficientwise as $i$ increases. So the average of the
+first $j$ of them is $\cge$ the average of all $c$, that is,
+$\frac1j(A^a-A^{a-j})\cge W_{0,a}$.
+\end{proof}
+
+\section{The summed extension step}\label{sec:step}
+
+\begin{proposition}\label{prop:step}
+Let $t\ge1$ and $1\le m\le t$ be integers. Let $u_1,\dots,u_{t+m}$ be integers with
+\[
+0\le u_i\le d,\qquad -(t-1)\le m-u_i\le t-1,\qquad \sum_{i=1}^{t+m}u_i\ \ge\ 2dm .
+\]
+Then
+\[
+\sum_{i=1}^{t+m}P(t-1,m-u_i)\ \cle\ P(t,m)'.
+\]
+\end{proposition}
+
+\begin{proof}
+\emph{The case $m<d$.} Here $t\ge2$: if $t=1$, then $m=1$, the second condition forces
+$u_1=u_2=1$, and the third condition fails because $d>1$. Put $a=t-1\ge1$ and $w=\min(d,t)$.
+We claim that for every $i$
+\begin{equation}\label{eq:smallchild}
+P(a,m-u_i)\ \cle\ A^{a}+(m-u_i)\,W_{0,a}.
+\end{equation}
+If $m-u_i\ge0$, then $m-u_i<d$ and the two sides are equal by Definition~\ref{def:P}. If
+$m-u_i<0$, put $j=u_i-m$. Then $1\le j\le\min(a,d)$, the left side is $A^{a-j}$, and
+\eqref{eq:smallchild} is Lemma~\ref{lem:tail}. Summing \eqref{eq:smallchild} over $i$, and
+using $W_{0,a}\cge0$ and $\sum u_i\ge2dm$, we get
+\[
+\sum_i P(a,m-u_i)\ \cle\ (t+m)A^{a}+m\,(t+m-2d)\,W_{0,a}.
+\]
+On the other hand $P(t,m)=A^t+mW_{0,t}$, and by \eqref{eq:der0}
+\[
+P(t,m)'=tA^{a}+m\bigl(A^{a}+(t-w)W_{0,a}\bigr).
+\]
+The difference of the last two right sides is $m\,(2d-w-m)\,W_{0,a}$, which is $\cge0$ because
+$w\le d$ and $m<d$.
+
+\emph{The case $m\ge d$.} We first show that
+\begin{equation}\label{eq:one}
+\sum_{i}P(t-1,m-u_i)\ \cle\ (t-m)\,P(t-1,m)+2m\,P(t-1,m-d),
+\end{equation}
+where for $m=t$ the first term on the right is absent. Let $m<t$. Then $d\le m\le t-1$, and
+\eqref{eq:chord}, applied with $t-1$ in place of $t$, gives
+\[
+d\,P(t-1,m-u_i)\ \cle\ d\,P(t-1,m)-u_i\,\bigl(P(t-1,m)-P(t-1,m-d)\bigr).
+\]
+The polynomial $P(t-1,m)-P(t-1,m-d)$ is $\cge0$ by Lemma~\ref{lem:convex}. Summing over the
+$t+m$ indices and using $\sum u_i\ge2dm$ we obtain
+\[
+d\sum_i P(t-1,m-u_i)\ \cle\ d\,(t+m)\,P(t-1,m)-2dm\,\bigl(P(t-1,m)-P(t-1,m-d)\bigr),
+\]
+which is \eqref{eq:one} multiplied by $d$. Let $m=t$. There are $2t$ numbers $u_i\le d$ with
+sum at least $2dt$, so every $u_i$ equals $d$, and both sides of \eqref{eq:one} are equal to
+$2t\,P(t-1,t-d)$.
+
+It remains to show that the right side of \eqref{eq:one} is $\cle P(t,m)'$. Write $m=dh+s$
+and $v=t-dh$ as in Definition~\ref{def:P}; now $h\ge1$ and $v\ge s$.
+
+If $v=0$, then $s=0$ and $m=t=dh$. By \eqref{eq:grid} the right side of \eqref{eq:one} is
+$2dh\,P(dh-1,dh-d)=2dh\,A^{d-1}B^{h-1}$, and this is $(B^h)'=P(t,m)'$.
+
+Let $v\ge1$, and put
+\[
+w=\min(d,v),\qquad E=A^{v-1}B^{h-1},\qquad T=EJ .
+\]
+Since $m-d=d(h-1)+s$ and $t-1-d(h-1)=v+d-1\ge d$, Definition~\ref{def:P} and (i) give
+\[
+P(t-1,m-d)=A^{v+d-1}B^{h-1}+s\,A^{v-1}B^{h-1}J=E+(d+s)\,T,
+\]
+where we used $A^d=1+dJ$. If $m<t$, then $v-1\ge s$ and
+\[
+P(t-1,m)=A^{v-1}B^{h}+s\,W_{h,v-1}=E+2d\,T+s\,W_{h,v-1}.
+\]
+By \eqref{eq:relations} and \eqref{eq:derh},
+\begin{align*}
+P(t,m)'&=(A^{v}B^{h})'+s\,W_{h,v}'\\
+&=v\,(E+2d\,T)+2dh\,(E+d\,T)+s\bigl(E+2(dh+w)\,T+(v-w)\,W_{h,v-1}\bigr).
+\end{align*}
+The coefficients of the right side of \eqref{eq:one} are $t-m=v-s$ and $2m=2(dh+s)$. A direct
+computation gives
+\begin{equation}\label{eq:excess}
+P(t,m)'-(v-s)\,P(t-1,m)-2(dh+s)\,P(t-1,m-d)=s\,(w-s)\,\bigl(2T-W_{h,v-1}\bigr).
+\end{equation}
+Indeed, the coefficient of $E$ on the left is $v+2dh+s-(v-s)-2(dh+s)=0$, the coefficient of
+$T$ is $2dv+2d^2h+2s(dh+w)-2d(v-s)-2(dh+s)(d+s)=2s(w-s)$, and the coefficient of $W_{h,v-1}$
+is $s(v-w)-s(v-s)=-s(w-s)$. For $m=t$ we have $v=s$, the term with $P(t-1,m)$ is absent, and
+the same computation applies.
+
+We have $s\le w$, since $s<d$ and $s\le v$. If $s=0$ or $s=w$, the right side of
+\eqref{eq:excess} is zero; this includes the case $v=1$ and the case $m=t$. Otherwise
+$1\le s<w\le v$, hence $v-1\ge1$ and $T=A^{v-1}B^{h-1}J=L_{h,v-1}$. Then
+$2T-W_{h,v-1}\cge0$ by Lemma~\ref{lem:slopes}, and the right side of \eqref{eq:excess} is
+$\cge0$.
+\end{proof}
+
+\begin{remark}
+When $d$ divides $m$, the right side of \eqref{eq:one} is equal to $P(t,m)'$. This is the
+identity of Lemma~\ref{lem:mark} for the union of $h$ copies of $K_{d,d}$ and $t-m$ isolated
+vertices: $2m$ of its vertices have degree $d$, and the other $t-m$ have degree $0$.
+\end{remark}
+
+\section{Proofs of the theorems}\label{sec:graphs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:budget}]
+We use induction on $t$. Let $F$ be a graph with $t+m$ vertices, degrees at most $d$ and at
+least $dm$ edges, where $-t\le m\le t$.
+
+If $m\le0$, then $P(t,m)=A^{t+m}$, the generating polynomial of all subsets of the vertex set
+by size, and $I_F\cle A^{t+m}$. This includes the case $t=0$.
+
+Let $m\ge1$, so that $t\ge1$. Let $u_1,\dots,u_{t+m}$ be the degrees of the vertices of $F$.
+Their sum is twice the number of edges, so $\sum_iu_i\ge2dm$. Let $F_i$ be the graph obtained
+from $F$ by deleting the $i$th vertex and its neighbours. It has $(t-1)+(m-u_i)$ vertices and
+degrees at most $d$. Every edge of $F$ that is not an edge of $F_i$ has an end among the $u_i$
+neighbours of the $i$th vertex; this is so also for the edges at the $i$th vertex itself.
+Hence at most $du_i$ edges are deleted, and $F_i$ has at least $d(m-u_i)$ edges. Counting the
+ends of the edges of $F_i$ we get
+\[
+2d\,(m-u_i)\ \le\ 2\,|E(F_i)|\ \le\ d\,\bigl((t-1)+(m-u_i)\bigr),
+\]
+so $m-u_i\le t-1$. Since the number of vertices of $F_i$ is not negative, $m-u_i\ge-(t-1)$. By
+the induction hypothesis $I_{F_i}\cle P(t-1,m-u_i)$ for every $i$. By Lemma~\ref{lem:mark} and
+Proposition~\ref{prop:step},
+\[
+I_F'=\sum_iI_{F_i}\ \cle\ \sum_iP(t-1,m-u_i)\ \cle\ P(t,m)'.
+\]
+Both $I_F$ and $P(t,m)$ have constant term $1$. So $I_F\cle P(t,m)$ by \eqref{eq:integrate}.
+
+The statement about $m=dh$ is \eqref{eq:grid}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Let $G$ be $d$-regular on $2dr$ vertices, and take $t=m=dr$. Then $G$ has $t+m$ vertices and
+$d\cdot dr=dm$ edges. Theorem~\ref{thm:budget} and \eqref{eq:grid} give
+$I_G\cle P(dr,dr)=B^r=I_{rK_{d,d}}$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:alln}]
+Take $t=\lceil n/2\rceil$ and $m=\lfloor n/2\rfloor$. Then $t+m=n$, and $G$ has
+$dn/2\ge dm$ edges.
+\end{proof}
+
+\section{Remarks and open problems}\label{sec:remarks}
+
+\subsection*{Sharpness of Theorem~\ref{thm:budget}}
+When $d$ divides $m$ the bound is attained. For other $m$ it is not sharp in general. For
+example, let $0<s<d\le t$. A graph with $t+s$ vertices and at least $ds$ edges has at most
+$\binom{t+s}{2}-ds$ independent sets with two vertices, whereas
+$P(t,s)=A^t+\frac sdA^{t-d}(A^d-1)$ and
+\[
+[x^2]\,P(t,s)=\binom{t+s}{2}-ds+\frac{s(d-s)}{2}.
+\]
+The linear interpolation is what the induction needs; it would be interesting to know the
+exact maximum of $i_k$ over the graphs of type $(t,m)$ for all $m$.
+
+\subsection*{Orders not divisible by \texorpdfstring{$2d$}{2d}}
+Corollary~\ref{cor:alln} applies to every $d$-regular graph. For $n=2t$ with $t=dh+s$ and
+$0<s<d$ the bound is $A^sB^h+sW_{h,s}$, and we do not expect it to be sharp. For $d=3$ and
+$n=8$ it reads
+\[
+I_G\ \cle\ 1+8x+16x^2+\tfrac{32}{3}x^3+\tfrac83x^4,
+\]
+so that $i_3(G)\le10$ and $i_4(G)\le2$, while the cube has $i_3=8$ and $i_4=2$. Which
+$d$-regular graphs maximize $i_k$ when $2d$ does not divide $n$ is not known in general.
+
+\subsection*{Equality}
+Our proof does not determine the cases of equality in Theorem~\ref{thm:main}. For $k\le2$
+there is equality for all $G$, and for $k=3$ exactly for the graphs without triangles. Davies,
+Jenssen and Perkins \cite{DJP21} show that for $n\ge N(d)$ the inequality is strict for
+$4\le k\le n/2$ unless $G$ is isomorphic to $\frac{n}{2d}K_{d,d}$. It is natural to ask
+whether this holds for all $n$. A proof along the present lines would need a strict version
+of Proposition~\ref{prop:step}, and of the count of deleted edges in the proof of
+Theorem~\ref{thm:budget}.
+
+\subsection*{Matchings}
+Let $m_k(G)$ be the number of matchings of $G$ with $k$ edges. The upper matching conjecture
+\cite{FKM08} asserts that $m_k(G)\le m_k(\frac{n}{2d}K_{d,d})$ for every $d$-regular graph $G$
+on $n$ vertices, $2d\mid n$, and every $k$. It is proved for $n\ge N(d)$ in \cite{DJP21} and
+remains open for smaller $n$. The matching polynomial satisfies an identity analogous to
+Lemma~\ref{lem:mark}, with the deletion of the two ends of an edge in place of the deletion of
+a closed neighbourhood. The deletion of the two ends of an edge of $K_{d,d}$ leaves
+$K_{d-1,d-1}$, so the natural comparison graphs are unions of graphs $K_{a,a}$ with $a\le d$.
+However, the direct analogue of Theorem~\ref{thm:budget} is false. Let $F$ be the graph on the
+vertices $0,\dots,7$ formed by the cycle $0,1,\dots,7$ and the two chords $\{0,5\}$ and
+$\{2,7\}$. Like $K_{3,3}\cup K_{1,1}$ it has $8$ vertices, $10$ edges and all degrees at most
+$3$, but
+\[
+m_2(F)=29>27=m_2(K_{3,3}\cup K_{1,1}),\qquad m_3(F)=25>24=m_3(K_{3,3}\cup K_{1,1}).
+\]
+So the numbers of vertices and edges and the bound on the degrees do not suffice for
+matchings, and an inductive proof of the upper matching conjecture would need further
+invariants.
+
+\subsection*{Formal verification}
+Theorem~\ref{thm:main}, the inequality of Theorem~\ref{thm:budget} and
+Corollary~\ref{cor:alln} have been formally verified in Lean 4 \cite{dMU21} with the library
+Mathlib \cite{Mat20}. The Lean development
+is available at \url{https://github.com/cosecantai/kahns-conjecture}. It follows the proof
+given here: the coefficientwise order and the rule \eqref{eq:integrate}, the polynomials of
+Section~\ref{sec:residual}, the lemmas of Section~\ref{sec:slopes},
+Proposition~\ref{prop:step}, and the induction of Section~\ref{sec:graphs}. It also contains
+the computation of the independence polynomial of $rK_{d,d}$, so that the formal statement of
+Theorem~\ref{thm:main} compares the two numbers of independent sets directly. The proof
+depends only on the three standard axioms of Lean and Mathlib.
+
+\subsection*{Use of AI tools}
+The proof in this paper was obtained with cosecant.ai, an AI research agent, which proposed
+the proof strategy and produced the argument. The agent cosecant.ai is a product of Coresource
+AI, Inc., with which the authors are affiliated. Further AI assistance was used for the Lean
+formalization and in preparing the manuscript. The authors directed the research and take
+full responsibility for the content of the paper.
+
+\begin{thebibliography}{SSSZ19}
+
+\bibitem[Alo91]{Alo91}
+N. Alon, \emph{Independent sets in regular graphs and sum-free subsets of finite groups},
+Israel J. Math. \textbf{73} (1991), 247--256.
+
+\bibitem[CGT09]{CGT09}
+T. Carroll, D. Galvin and P. Tetali, \emph{Matchings and independent sets of a fixed size in
+regular graphs}, J. Combin. Theory Ser. A \textbf{116} (2009), 1219--1227.
+
+\bibitem[DJP21]{DJP21}
+E. Davies, M. Jenssen and W. Perkins, \emph{A proof of the upper matching conjecture for
+large graphs}, J. Combin. Theory Ser. B \textbf{151} (2021), 393--416.
+
+\bibitem[DJPR17]{DJPR17}
+E. Davies, M. Jenssen, W. Perkins and B. Roberts, \emph{Independent sets, matchings, and
+occupancy fractions}, J. Lond. Math. Soc. (2) \textbf{96} (2017), 47--66.
+
+\bibitem[DJPR18]{DJPR18}
+E. Davies, M. Jenssen, W. Perkins and B. Roberts, \emph{Tight bounds on the coefficients of
+partition functions via stability}, J. Combin. Theory Ser. A \textbf{160} (2018), 1--30.
+
+\bibitem[dMU21]{dMU21}
+L. de Moura and S. Ullrich, \emph{The Lean 4 theorem prover and programming language},
+Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci., vol.~12699, Springer, 2021,
+pp.~625--635.
+
+\bibitem[FKM08]{FKM08}
+S. Friedland, E. Krop and K. Markstr\"om, \emph{On the number of matchings in regular
+graphs}, Electron. J. Combin. \textbf{15} (2008), Research Paper 110.
+
+\bibitem[GT04]{GT04}
+D. Galvin and P. Tetali, \emph{On weighted graph homomorphisms}, Graphs, Morphisms and
+Statistical Physics, DIMACS Ser. Discrete Math. Theoret. Comput. Sci., vol.~63, Amer. Math.
+Soc., 2004, pp.~97--104.
+
+\bibitem[Kah01]{Kah01}
+J. Kahn, \emph{An entropy approach to the hard-core model on bipartite graphs}, Combin.
+Probab. Comput. \textbf{10} (2001), 219--237.
+
+\bibitem[Mat20]{Mat20}
+The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM
+SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), ACM, 2020,
+pp.~367--381.
+
+\bibitem[SSSZ19]{SSSZ19}
+A. Sah, M. Sawhney, D. Stoner and Y. Zhao, \emph{The number of independent sets in an
+irregular graph}, J. Combin. Theory Ser. B \textbf{138} (2019), 172--195.
+
+\bibitem[Zha10]{Zha10}
+Y. Zhao, \emph{The number of independent sets in a regular graph}, Combin. Probab. Comput.
+\textbf{19} (2010), 315--320.
+
+\bibitem[Zha17]{Zha17}
+Y. Zhao, \emph{Extremal regular graphs: independent sets and graph homomorphisms}, Amer.
+Math. Monthly \textbf{124} (2017), 827--843.
+
+\end{thebibliography}
+
+\end{document}
